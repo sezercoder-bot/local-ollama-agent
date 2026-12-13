@@ -589,14 +589,10 @@ class LocalAssistantTUI(App):
     @work(thread=True, exclusive=True, group="ollama")
     def _check_connection(self):
         try:
-            self.runtime.ensure_running(self.shutdown_event)
+            names = self.runtime.ensure_running(self.shutdown_event)
             if self.shutdown_event.is_set():
                 return
-            response = requests.get(f"{self.ollama_url}/api/tags", timeout=(3, 5))
-            response.raise_for_status()
-            names = {item.get("name", "") for item in response.json().get("models", [])}
-            if not self.shutdown_event.is_set():
-                self.call_from_thread(self._models_found, sorted(name for name in names if name))
+            self.call_from_thread(self._models_found, names)
             if self.model not in names:
                 raise RuntimeError(
                     f"{tr(self.settings.language, 'model_missing_prefix')}: {self.model}. "

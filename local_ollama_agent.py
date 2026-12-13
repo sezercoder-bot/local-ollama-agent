@@ -336,15 +336,8 @@ class GitHubTools:
         "chat_history.py",
         "hardware_monitor.py",
         "ollama_runtime.py",
-        "tests/__init__.py",
-        "tests/test_launcher.py",
-        "tests/test_app_config.py",
-        "tests/test_desktop_chat.py",
-        "tests/test_cli_chat.py",
-        "tests/test_hardware_monitor.py",
-        "tests/test_ollama_runtime.py",
-        "tests/test_local_ollama_agent.py",
-        "tests/test_chat_history.py",
+        "test_local_ollama_agent.py",
+        "test_runtime.py",
     )
 
     def __init__(self):
@@ -1333,6 +1326,28 @@ def agent_loop(task: str, workspace: str, model: str, ollama_url: str, max_turns
     print("\n[AJAN] Tur sınırına ulaşıldı; görev tamamlanmış sayılmıyor.")
 
 
+def check_ollama(base_url: str, model: str) -> int:
+    from ollama_runtime import installed_models
+
+    try:
+        names = installed_models(base_url)
+    except requests.HTTPError as error:
+        print(f"Ollama HTTP {error.response.status_code}. --ollama-url ile sunucu kök adresini kontrol et.")
+        return 1
+    except (requests.RequestException, ValueError):
+        print("Ollama model listesi alınamadı. Sunucuyu ve --ollama-url adresini kontrol et.")
+        return 1
+
+    tag = normalize_model_name(model)
+    if ":" not in tag.rsplit("/", 1)[-1] and tag not in names:
+        tag += ":latest"
+    if tag not in names:
+        print(f"Model bulunamadı: {tag}. 'ollama list' çıktısından --model ile bir etiket seç.")
+        return 3
+    print(f"Ollama hazır. Kurulu model sayısı: {len(names)}. Seçilen model: {tag}")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description="Ollama ile çalışan yerel yazılım ajanı")
     parser.add_argument("task", nargs="?", help="Ajanın yapacağı görev")
@@ -1340,7 +1355,12 @@ def main():
     parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", DEFAULT_MODEL))
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_BASE", DEFAULT_OLLAMA_URL))
     parser.add_argument("--max-turns", type=int, default=20)
+    parser.add_argument("--doctor", action="store_true", help="Sunucuyu ve model etiketini kontrol et")
     args = parser.parse_args()
+    if args.doctor:
+        if args.task:
+            parser.error("--doctor ve görev birlikte kullanılamaz.")
+        return check_ollama(args.ollama_url, args.model)
 
     if args.max_turns < 1 or args.max_turns > 100:
         parser.error("--max-turns 1 ile 100 arasında olmalıdır.")
@@ -1363,4 +1383,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
