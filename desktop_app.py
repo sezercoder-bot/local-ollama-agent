@@ -151,7 +151,6 @@ QProgressBar {
     border: none;
     border-radius: 3px;
     max-height: 6px;
-    text-visible: false;
 }
 QProgressBar#CpuBar::chunk { background: #aa9cff; border-radius: 3px; }
 QProgressBar#RamBar::chunk { background: #66d19e; border-radius: 3px; }
@@ -191,17 +190,10 @@ class ConnectionWorker(QThread):
 
     def run(self):
         try:
-            self.runtime.ensure_running(self.shutdown_event)
+            names = self.runtime.ensure_running(self.shutdown_event)
             if self.shutdown_event.is_set():
                 return
-            response = requests.get(
-                f"{self.ollama_url}/api/tags",
-                timeout=(3, 5),
-            )
-            response.raise_for_status()
-            models = response.json().get("models", [])
-            names = {item.get("name", "") for item in models}
-            self.models_found.emit(sorted(name for name in names if name))
+            self.models_found.emit(names)
             if self.model not in names:
                 self.failed.emit(
                     f"{tr(self.language, 'model_missing_prefix')}: {self.model}. "

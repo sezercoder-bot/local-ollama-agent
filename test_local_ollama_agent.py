@@ -6,6 +6,14 @@ from local_ollama_agent import ToolRunner, normalize_model_name, parse_response
 
 class AgentTests(unittest.TestCase):
     """Guard critical parsing, workspace, and command-approval behavior."""
+    @patch("local_ollama_agent.subprocess.run")
+    def test_command_outside_allowlist_is_rejected_before_approval(self, run):
+        with patch("builtins.input") as prompt:
+            result = ToolRunner(".").run_shell("echo test")
+        self.assertIn("Komut reddedildi", result)
+        prompt.assert_not_called()
+        run.assert_not_called()
+
     def test_normalizes_user_model_spelling(self):
         self.assertEqual(normalize_model_name("qwen2.5coder7b"), "qwen2.5-coder:7b")
 
@@ -31,12 +39,12 @@ class AgentTests(unittest.TestCase):
 
     def test_rejects_workspace_escape(self):
         with self.assertRaises(ValueError):
-            ToolRunner(".")._inside_workspace("..\\outside.txt")
+            ToolRunner(".")._inside_workspace("../outside.txt")
 
     @patch("builtins.input", return_value="hayır")
     @patch("local_ollama_agent.subprocess.run")
     def test_denied_shell_command_is_not_run(self, run, _input):
-        result = ToolRunner(".").run_shell("echo test")
+        result = ToolRunner(".").run_shell("python -m unittest discover")
         self.assertIn("onay vermedi", result)
         run.assert_not_called()
 
@@ -46,7 +54,7 @@ class AgentTests(unittest.TestCase):
         run.return_value.stdout = "ok"
         run.return_value.stderr = ""
         run.return_value.returncode = 0
-        result = ToolRunner(".").run_shell("echo test")
+        result = ToolRunner(".").run_shell("python -m unittest discover")
         self.assertIn("ok", result)
         run.assert_called_once()
 

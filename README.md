@@ -24,6 +24,24 @@ python -m pip install -r requirements.txt
 ollama pull qwen2.5-coder:7b
 ```
 
+## Connection check / Bağlantı kontrolü
+
+```sh
+python local_ollama_agent.py --doctor
+python local_ollama_agent.py --doctor --ollama-url http://localhost:11434 --model qwen2.5-coder:7b
+```
+
+The check reads the model list using the coding agent's configuration. It leaves the workspace untouched and skips generation. Use the server root as the URL. On an HTTP 404, check for an extra `/api` or `/v1` at the end.
+
+Bu komut kodlama ajanının ayarlarıyla kurulu modelleri listeden kontrol eder. Çalışma klasörüne yazmaz ve modelden yanıt istemez. HTTP 404 alırsan adresin sonundaki fazladan `/api` veya `/v1` bölümünü kaldır.
+
+| Exit / Kod | Meaning | Açıklama |
+| --- | --- | --- |
+| 0 | Server answered and the tag exists | Sunucu yanıt verdi ve model kurulu |
+| 1 | Check server URL, availability or response | Sunucuyu, adresi ve yanıtı kontrol et |
+| 2 | Check command arguments | Komut seçeneklerini kontrol et |
+| 3 | Pick an installed tag from `ollama list` | `ollama list` ile kurulu bir etiket seç |
+
 ## Start the application
 
 Run the launcher to choose the terminal or desktop interface:
@@ -170,6 +188,6 @@ be used where applicable.
 Run the test suite from the project directory:
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m unittest discover -v
 ```
 
