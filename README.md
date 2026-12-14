@@ -191,3 +191,14 @@ Run the test suite from the project directory:
 python -m unittest discover -v
 ```
 
+## Sohbet araması / Read-only history search
+
+~~~sh
+python3 history_search.py "sensör" --role user --limit 5
+python3 history_search.py "sensör" --role assistant --preview
+python3 -m unittest test_history_search
+~~~
+
+Arama yerel SQLite geçmişini salt okunur açar. Varsayılan çıktıda yalnızca kayıt kimlikleri, rol ve zaman vardır. İsteğe bağlı önizleme en fazla 120 karakter gösterir. Komut satırındaki arama ifadesi kabuk geçmişinde kalabilir.
+
+Search is literal and case-sensitive, newest message first. Use `--db PATH` to query a separate snapshot. A missing database is never created. Treat previews and exported metadata as private.
