@@ -1,7 +1,14 @@
 import unittest
 from unittest.mock import patch
 
-from local_ollama_agent import ToolRunner, normalize_model_name, parse_response
+from local_ollama_agent import (
+    DEFAULT_MODEL,
+    ToolRunner,
+    normalize_model_name,
+    parse_ollama_tool_call,
+    parse_response,
+)
+from main import choose_mode
 
 
 class AgentTests(unittest.TestCase):
@@ -64,6 +71,34 @@ class AgentTests(unittest.TestCase):
         result = ToolRunner(".").publish_github_project("example", private=False)
         self.assertIn("onay vermedi", result)
         publish.assert_not_called()
+
+    def test_normalize_model_name_empty_falls_back_to_default(self):
+        self.assertEqual(normalize_model_name("   "), DEFAULT_MODEL)
+        self.assertEqual(normalize_model_name("llama3.2:latest"), "llama3.2:latest")
+
+    def test_parse_response_rejects_invalid_and_non_dict_json(self):
+        for raw in ("", "not json", "[1, 2, 3]", '{"unknown": 1}', '{"tool": "x"}'):
+            tool, final = parse_response(raw)
+            self.assertIsNone(tool)
+            self.assertIsNone(final)
+
+    def test_parse_ollama_tool_call_edge_cases(self):
+        self.assertIsNone(parse_ollama_tool_call({}))
+        self.assertIsNone(parse_ollama_tool_call({"tool_calls": []}))
+        parsed = parse_ollama_tool_call(
+            {"tool_calls": [{"function": {"name": "read_file", "arguments": '{"path": "a.py"}'}}]}
+        )
+        self.assertEqual(parsed, {"tool": "read_file", "args": {"path": "a.py"}})
+        with self.assertRaises(ValueError):
+            parse_ollama_tool_call({"tool_calls": [{"function": {"name": 123, "arguments": {}}}]})
+
+    def test_rejects_absolute_workspace_escape(self):
+        with self.assertRaises(ValueError):
+            ToolRunner(".")._inside_workspace("/etc/passwd")
+
+    def test_choose_mode_retries_invalid_then_quits(self):
+        answers = iter(["invalid", "  q  "])
+        self.assertIsNone(choose_mode(lambda _prompt: next(answers)))
 
 
 if __name__ == "__main__":

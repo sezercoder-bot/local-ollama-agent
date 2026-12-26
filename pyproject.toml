@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-ollama-agent"
+version = "0.1.0"
+description = "Local Ollama Agent Project with CLI, TUI, and Desktop interfaces."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31.0",
+    "psutil>=5.9.8",
+    "PySide6>=6.7",
+    "textual>=0.70",
+]
+
+[project.scripts]
+local-ollama-agent = "main:main"
+
+[tool.setuptools]
+py-modules = [
+    "app_config",
+    "chat_history",
+    "desktop_app",
+    "hardware_monitor",
+    "history_search",
+    "local_ollama_agent",
+    "main",
+    "ollama_runtime",
+    "tui_app",
+]
